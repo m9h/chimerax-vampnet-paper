@@ -38,7 +38,7 @@ neural-organoid-relevant demonstration on Notch1 NRR}}
 
 \author[1]{Morgan Hough}
 \affil[1]{MedARC}
-\date{\textit{v0.7 implementation report --- generated \today}}
+\date{\textit{v0.8 implementation report (in progress) --- generated \today}}
 
 % --- begin document ---
 \begin{document}
@@ -95,8 +95,8 @@ released under MIT at
 \end{abstract}
 
 \vspace{1em}
-\noindent\textbf{Status (v0.5):} bundle shipped, four GitHub releases
-tagged (\texttt{v0.1}, \texttt{v0.1.1}, \texttt{v0.2}, \texttt{v0.3});
+\noindent\textbf{Status (v0.8, in progress):} bundle shipped, GitHub
+releases tagged through \texttt{v0.10};
 chignolin Tier-1 validation passes; four-protein ATLAS robustness sweep
 passes; LLM-agent adaptive sampling demonstration passes (v0.1 proxy)
 plus a live MCP-driven adaptive sampling end-to-end PoC (v0.4) that
@@ -128,6 +128,25 @@ in MSM state space vs. AF3-style structure-prediction diffusion).
 Bootstrap CIs on H2 still indicate the $+3.8$ pp directional Delta
 is not statistically significant at $n = 3$ replicas (95\,\% CIs
 overlap).
+\textbf{v0.6--v0.8 increments} (detailed in Sec.~\ref{sec:hypotheses}):
+metadynamics on the NEC--NTM CV recovered the absolute dissociation
+free-energy scale (v0.6) and an apo$-$holo barrier
+$\Delta\Delta G_\text{barrier} = +28.8$~kJ/mol (v0.7); a Hsp90$\alpha$
+NTD pilot \emph{inverted} the Notch1 narrative (on a flexible monomer
+the generative samplers \emph{collapse} to a crystal-like consensus
+while MD is the broad explorer, v0.7); and \textbf{v0.8} adds
+\textsc{ESMFold2} as a sixth (AF3-class) source plus a third
+demonstration system, the $\beta_2$-adrenergic receptor
+($\beta_2$AR) membrane GPCR. The ESMFold2 addition \emph{falsifies}
+the v0.5 ``single structure-prediction manifold'' reading on Notch1
+--- ESMFold2 carves its own MD-inaccessible basin and splits
+AlphaFlow between two states --- while \emph{confirming} the v0.7
+consensus-collapse on Hsp90 NTD with a fourth independent generative
+model (all of AlphaFlow, Boltz-2, BioEmu, ESMFold2 at $100\,\%$ in one
+state). On $\beta_2$AR the generative collapse is the sharpest yet
+(one basin holds $100\,\%$ of BioEmu, Boltz-2, AlphaFlow, and
+ESMFold2; only MarS-FM spreads), though the membrane-MD baseline is
+still pending so this remains a generative-only cut.
 
 % =====================================================================
 \section{Introduction}
@@ -830,6 +849,96 @@ Status as of v0.5:
         (v0.6 was $+30.3$). Direction unchanged: anti-NRR Fab
         \emph{lowers} the dissociation barrier on the same
         NEC--NTM COM CV.
+
+        \paragraph{ESMFold2 as a sixth source (v0.8): a Notch1
+        bifurcation, a Hsp90 consensus confirmed.} ESMFold2
+        (Rives et al.\ 2026, ``A World Model of Protein Biology''),
+        the newest AF3-class diffusion structure predictor, built on
+        the ESMC protein language model, was wired in as a sixth
+        source through a self-contained Modal adapter
+        (\texttt{md/esmfold2\_modal.py}, $200$ single-chain samples
+        per system) and the joint VAMPnet refit on each system. We
+        pre-registered the prediction that ESMFold2, being AF3-class,
+        would track AlphaFlow and Boltz-2 onto the same
+        structure-prediction manifold. The two systems answered
+        \emph{differently}.
+        \emph{Hsp90 NTD --- prediction met, collapse now four-fold
+        corroborated.} In the 6-source fit ($45{,}000$ MD frames $+$
+        5 generative) ESMFold2 places \textbf{$100\,\%$ of its frames
+        in the single consensus state} (state 1, $22.8\,\%$ pop)
+        alongside AlphaFlow ($100\,\%$), Boltz-2 ($100\,\%$), and
+        BioEmu ($100\,\%$), with MarS-FM at $61\,\%$ and MD at only
+        $21\,\%$; the remaining states 0/2 ($60\,\%$ of the joint
+        ensemble) are MD-only. Four independently-trained AF3-class
+        generative networks now agree on the same crystal-like
+        consensus basin while MD alone explores the flexible monomer's
+        lateral excursions --- the strongest restatement yet of the
+        v0.7 ``generative ensembles SUBTRACT coverage on
+        broad-equilibrium systems'' inversion.
+        \emph{Notch1 NRR --- prediction partially falsified; ESMFold2
+        bifurcates the AF3 class.} On the constrained complex ESMFold2
+        did \emph{not} merge into the existing structure-prediction
+        basin. The 6-source fit ($1500$ MD $+$ 5 generative) instead
+        resolves a \textbf{new state (state 3, $12.5\,\%$ pop)
+        occupied only by ESMFold2 ($100\,\%$) and half of AlphaFlow
+        ($54.5\,\%$)}, separate from the Boltz-2/BioEmu/AlphaFlow
+        diffusion basin (state 2, $16.6\,\%$; Boltz-2 $100\,\%$,
+        BioEmu $70\,\%$, AlphaFlow $45.5\,\%$) and the
+        MarS-FM/BioEmu flow-matching basin (state 1, $14.7\,\%$);
+        MD stays confined to its own state 0 ($56.2\,\%$ pop,
+        $92.5\,\%$ of MD frames). The v0.5 ``AF3-class diffusion
+        concentrates on a \emph{single} structure-prediction
+        manifold'' taxonomy therefore does \emph{not} survive the
+        addition of a fourth AF3-class model: ESMFold2 carves a
+        distinct basin and splits AlphaFlow between two of them. This
+        is a genuine pre-registered falsification, and the cleanest
+        evidence so far that ``AF3-class'' is not a single behavioural
+        cluster --- different structure predictors occupy different
+        regions of the MD-inaccessible landscape. (State indices are
+        per-fit labels; adding a source relabels states, so the
+        6-source indices here do not map onto the v0.5 5-source
+        indices. See \texttt{md/notch1\_apo\_v3\_h3\_multisource\_%
+        results.json} and \texttt{md/hsp90\_ntd\_h3\_multisource\_%
+        results.json}.)
+
+        \paragraph{$\beta_2$-adrenergic receptor (v0.8): a membrane-GPCR
+        stress test; sharpest generative collapse, MD baseline
+        pending.} v0.8 extends the demonstration to its first
+        \emph{membrane} protein and first Class~A GPCR, the
+        $\beta_2$-adrenergic receptor ($\beta_2$AR), seeded from the
+        carazolol-bound inactive crystal \texttt{2RH1} ($282$-CA
+        receptor span after stripping the T4L fusion, the duplicate
+        copy, and additives from the OPM membrane-oriented
+        coordinates). The five generative ensembles (MarS-FM, BioEmu,
+        Boltz-2, AlphaFlow, ESMFold2; $\sim$$200$ samples each,
+        $\approx$\$1.5 of Modal inference at the same per-source costs
+        as Notch1/Hsp90) were generated on the $\beta_2$AR sequence
+        and jointly VAMPnet-analysed. \textbf{The collapse is the
+        sharpest of the three systems}: a single state ($79.9\,\%$
+        pop) absorbs \textbf{$100\,\%$ of BioEmu, Boltz-2, AlphaFlow,
+        and ESMFold2} frames, while MarS-FM is the lone source
+        spreading across the other three states ($32.5$ / $35.5$ /
+        $32.0\,\%$ of its frames). All four structure-prediction /
+        Boltzmann samplers return essentially one conformation for the
+        receptor; only flow-matching in MSM state space samples
+        breadth.
+        We flag the caveat plainly: \textbf{the $\beta_2$AR
+        membrane-MD baseline is not yet in hand}. The OPM-orientation
+        fix for the membrane-prep NaN (\texttt{Modeller.addMembrane}
+        requires the receptor pre-oriented with the bilayer normal
+        along $z$; raw RCSB crystal-frame coordinates clash the POPC
+        bilayer through the 7TM bundle and NaN at the first NVT step)
+        is implemented and verified locally, but the $3\times300$~ns
+        production runs are pending. The $\beta_2$AR result above is
+        therefore a \emph{generative-only} cut: it establishes that
+        the four AF3-class / Boltzmann samplers agree on one basin for
+        a membrane GPCR, but whether that basin coincides with or is
+        disjoint from the MD equilibrium --- i.e.\ whether this is
+        Hsp90-style consensus-on-a-flexible-system or a genuine
+        MD-inaccessible basin --- awaits the membrane MD. A companion
+        GPCR-CV analysis (TM6 outward distance, NPxxY rotamer, ionic
+        lock) is wired and runs once the MD lands. See
+        \texttt{md/b2ar\_2rh1\_h3\_multisource\_results.json}.
 \end{enumerate}
 
 Uncertainty bands on the H2 populations are now available via a
@@ -880,7 +989,12 @@ Notch1 apo/holo H2 analysis (v0.3 restrained)                & \checkmark v0.3, 
 MarS-FM ensemble integration (H3 + magnitude estimator)      & v0.4 (checkpoint released 2026-04-16, \texttt{github.com/valence-labs/mars-fm} + \texttt{huggingface.co/valencelabs/mars-fm}) \\
 AlphaFlow + BioEmu real ensembles (H3)                       & v0.4 \\
 Tutorial \texttt{.cxc} scripts (chignolin)                   & \checkmark \texttt{examples/} \\
-GitHub releases (\texttt{v0.1}, \texttt{v0.1.1})             & \checkmark \\
+Hsp90$\alpha$ NTD pilot (MD $+$ 5 generative, H3)            & \checkmark v0.7, generative collapse to consensus \\
+ESMFold2 sixth source (Notch1 $+$ Hsp90)                     & \checkmark v0.8, Notch1 bifurcation / Hsp90 consensus \\
+$\beta_2$AR 5-source H3 (generative-only)                    & \checkmark v0.8, sharpest collapse; MD baseline pending \\
+$\beta_2$AR membrane MD ($3\times300$ ns, OPM prep)          & pending v0.8 (NVT NaN fixed, runs queued) \\
+Notch1 apo 2D metad (NEC--NTM $\times$ LNR-A/HD-N)           & \checkmark v0.7, FES $0$--$407$ kJ/mol on saved grid \\
+GitHub releases (\texttt{v0.1}--\texttt{v0.10})              & \checkmark 14 tags \\
 \bottomrule
 \end{tabularx}
 \end{center}
