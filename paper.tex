@@ -38,7 +38,7 @@ neural-organoid-relevant demonstration on Notch1 NRR}}
 
 \author[1]{Morgan Hough}
 \affil[1]{MedARC}
-\date{\textit{v0.8 implementation report (in progress) --- generated \today}}
+\date{\textit{v0.10 implementation report (in progress) --- generated \today}}
 
 % --- begin document ---
 \begin{document}
@@ -95,7 +95,7 @@ released under MIT at
 \end{abstract}
 
 \vspace{1em}
-\noindent\textbf{Status (v0.8, in progress):} bundle shipped, GitHub
+\noindent\textbf{Status (v0.10, in progress):} bundle shipped, GitHub
 releases tagged through \texttt{v0.10};
 chignolin Tier-1 validation passes; four-protein ATLAS robustness sweep
 passes; LLM-agent adaptive sampling demonstration passes (v0.1 proxy)
@@ -147,6 +147,16 @@ state). On $\beta_2$AR the generative collapse is the sharpest yet
 (one basin holds $100\,\%$ of BioEmu, Boltz-2, AlphaFlow, and
 ESMFold2; only MarS-FM spreads), though the membrane-MD baseline is
 still pending so this remains a generative-only cut.
+\textbf{v0.9--v0.10} launched no new biological campaigns; they grew
+the frontier-model adapter catalog from five to \textbf{eleven}
+self-contained Modal adapters (adding UMA, Timewarp, Plainer-EDM,
+Prose, OM-TPS, and StABlE --- each wrapping a model from the
+\emph{Starkly Speaking} seminar series) and added a pure-local
+cross-adapter diagnostics layer (ESS / $\hat{R}$ / integrated
+autocorrelation via \textsc{arviz}) that turns the H3 ``collapse''
+observation into measured numbers --- e.g.\ BioEmu $R_g$ standard
+deviation $0.02$~\AA{} $\to$ ESS $\approx 0$ on the $R_g$ axis
+(Sec.~\ref{sec:framework}).
 
 % =====================================================================
 \section{Introduction}
@@ -951,6 +961,99 @@ overlap heavily; the $\Delta = +3.8$ pp directional Delta is \emph{not}
 statistically significant at $n = 3$ replicas. The directional
 result is reproducible across protocols but the $n$ is what's
 limiting.
+
+% =====================================================================
+\section{Framework maturation (v0.9--v0.10)}
+\label{sec:framework}
+
+The v0.9 and v0.10 increments launched no new MD or generative
+\emph{campaigns} on the demonstration systems --- the H3 results
+above remain the scientific state of the project. Instead they
+(i)~grew the frontier-model adapter catalog from five to
+\textbf{eleven} self-contained Modal adapters, and (ii)~added a
+pure-local diagnostic layer that hardens the existing H3 claims by
+quantifying them. Both serve the project's teaching mission: each
+adapter wraps a model presented in the \emph{Starkly Speaking}
+seminar series, so the catalog doubles as a hands-on map of the
+2023--2026 ML-for-molecular-dynamics literature.
+
+\subsection{Six new catalog adapters (v0.9)}
+
+Each adapter is an independently-versioned \texttt{modal.Image} with
+its environment recipe documented in its module docstring, following
+the v0.5 pattern. The six additions span three roles the original
+five did not cover --- a genuine MD-capable force field, a
+trajectory-aware sampler, and transition-path / training tools
+(Table~\ref{tab:v09adapters}).
+
+\begin{table}[h]
+\centering
+\caption{The six v0.9 catalog adapters (\texttt{md/*\_modal.py}),
+each wrapping a \emph{Starkly Speaking} seminar model. With these the
+catalog spans eleven frontier samplers / predictors / force-fields.}
+\label{tab:v09adapters}
+\small
+\begin{tabularx}{\linewidth}{l l X}
+\toprule
+\textbf{Adapter} & \textbf{Class} & \textbf{Role in the catalog} \\
+\midrule
+UMA & universal MLFF & Energy-conserving, so it drives \emph{actual} MD (not iid samples) --- a candidate AMBER14SB/TIP3P replacement, and membrane-clash-resistant for the $\beta_2$AR prep. Trained on $\sim$500 M structures. \\
+Timewarp & flow MCMC & Trajectory-aware: the only catalog source that can in principle estimate dynamical quantities (transition rates). Released checkpoint is 2--4-residue scale $\to$ dipeptide benchmarking. \\
+Plainer-EDM & energy diffusion & Fokker--Planck-regularised, so the ensemble is physically consistent with its own energy --- aimed squarely at the modal-collapse failure mode the H3 analysis exposes. Dipeptide checkpoint. \\
+Prose & transferable flow & Likelihood-based second-opinion sampler in MarS-FM's transferable-flow class; 2--8-residue training scale. \\
+OM-TPS & path sampling & Onsager--Machlup action minimisation that repurposes \emph{any} score model (AlphaFlow, ESMFold2, UMA) for zero-shot transition-path sampling; the route to a $\beta_2$AR active$\leftrightarrow$inactive ensemble. \\
+StABlE & NNIP training & Stability-aware (PINN-flavoured) fine-tuning to refine UMA against a system's MD observable (RDF, $R_g$). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Scope, stated honestly.} Three of the six (Timewarp,
+Plainer-EDM, Prose) ship checkpoints trained at the
+dipeptide / short-peptide scale; their v0.9 role is the fold-class
+benchmark axis (alanine dipeptide and tetrapeptides), \emph{not} a
+drop-in column on the 174-CA Notch1 or 282-CA $\beta_2$AR H3
+analyses. UMA, OM-TPS, and StABlE are MD / path-sampling / training
+tools whose application to the demonstration systems (UMA-driven
+membrane MD for $\beta_2$AR; OM-TPS on the $\beta_2$AR
+active$\leftrightarrow$inactive transition; StABlE refinement of UMA)
+is scaffolded and deferred. v0.9 delivered the adapter images and
+first-invocation smoke tests, with \textbf{Timewarp taken end-to-end}
+as a Metropolis--Hastings sampler on alanine dipeptide.
+
+\subsection{Cross-adapter diagnostics (v0.10)}
+
+The Timewarp end-to-end run surfaced the motivating failure: its
+learned flow proposal returned \textbf{0\,\% Metropolis--Hastings
+acceptance over 50{,}000 proposals} --- the chain never moved. This
+was caught by manual inspection of the output \texttt{npz}; a proper
+diagnostic suite would have flagged it in seconds ($\text{ESS}
+\approx 1$, identical-frame ratio $100\,\%$). v0.10 W1 therefore adds
+\texttt{md/mcmc\_diagnostics.py}: a pure-Python, pure-local
+post-processor (no Modal, no GPU) that runs the canonical
+Bayesian-MCMC diagnostic suite via \textsc{arviz} --- effective
+sample size (ESS), $\hat{R}$ (Gelman--Rubin), Monte-Carlo standard
+error, and integrated autocorrelation time --- plus pathology flags
+(low/high acceptance, non-mixing chains, low ESS, all-identical
+samples) on the \texttt{npz} emitted by \emph{any} adapter. It scores
+the three coarsest scalar observables of a backbone ensemble (radius
+of gyration, end-to-end distance, mean adjacent CA--CA distance),
+whose ESS is a sharp lower bound on the quality of any downstream
+VAMPnet / MSM / H3 feature.
+
+The same suite re-expresses the v0.7--v0.8 H3 ``generative collapse''
+finding as numbers rather than scatter: the Boltzmann / AF3-class
+samplers that pile $100\,\%$ of their frames into one state do so with
+near-zero variance on the coarse observables (BioEmu $R_g$ standard
+deviation $0.02$~\AA{} on Hsp90 NTD $\to$ $\text{ESS} \approx 0$ on
+the $R_g$ axis), making ``the sampler returns essentially one
+conformation'' a measured statement rather than a visual impression.
+v0.10 W2 (\texttt{md/multichain.py}) adds a \texttt{chain\_idx}
+fanout / merge utility so that $\ge 2$ independent runs can be
+combined into a multi-chain ensemble and $\hat{R}$ computed; v0.10 W3
+adds an importance-sampling rescue mode for the flow-based samplers
+plus method-aware diagnostic thresholds. The net effect is that every
+adapter in the eleven-model catalog now passes through one
+convergence gate before its ensemble is admitted to an H3 fit.
 
 % =====================================================================
 \section{Implementation, as-built}
