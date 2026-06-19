@@ -46,52 +46,58 @@ neural-organoid-relevant demonstration on Notch1 NRR}}
 
 \begin{abstract}
 \noindent
-Protein conformational landscapes are now accessible from three distinct
-computational sources: classical molecular dynamics (MD), flow-matching
-generative ensembles (\textsc{AlphaFlow}~\cite{jing2024alphaflow}), and
-neural Boltzmann samplers
-(\textsc{BioEmu}~\cite{lewis2026bioemu}). No existing tool jointly
-analyses these heterogeneous ensembles in the visualization environments
-where structural biologists actually work. We present
-\texttt{chimerax-vampnet} (v0.1), a UCSF ChimeraX bundle that fits a
-single VAMPnet~\cite{mardt2018vampnets} to the union of MD frames,
-AlphaFlow samples, and BioEmu samples, providing per-state
-identification, slow-mode visualization, and a Markov state model
-(MSM)~\cite{husic2018msm} in the same interactive 3D context as the
-structures themselves. Every command returns JSON-serializable data and
-is exposed via a Model Context Protocol~\cite{anthropic2024mcp} bridge,
-enabling an LLM agent (Claude Desktop, Cursor) to drive an adaptive
-sampling pipeline that extends the ensemble until the inferred state
-space converges. We validate the bundle as a unit test on chignolin
-(CLN025) --- a $1\,\mu$s explicit-solvent trajectory generated on Modal
-H100 GPUs --- recovering folded $\leftrightarrow$ unfolded state
-separation and a slowest implied timescale of $166$~ns. We further
-establish bundle robustness on four ATLAS public MD
-trajectories~\cite{vandermeersche2024atlas} spanning all-$\alpha$,
-mostly-$\beta$, mixed, and large-$\alpha$ folds (73--518 residues): all
-four converge to non-degenerate 4-state decompositions with slowest
-timescales of 38--75~ns in under two minutes of wall-clock each. As a
-preview of the LLM-agent control loop, an adaptive sampling demonstration
-on the chignolin trajectory grows the slowest resolved timescale from
-$94$~ns (uniform initial sample) to $201$~ns (after five rounds of
-rare-state-targeted refinement). We apply the bundle to the Notch1
-Negative Regulatory Region (NRR) --- the conformational switch that
-gates neural-stem-cell fate decisions in cerebral
-organoids~\cite{lancaster2013organoids,imayoshi2014bhlh}. The apo
-(\texttt{3I08}) and corrected-chain holo (\texttt{3L95} chains
-X+H+L, NRR + Fab pair) trajectories
-($3 \times 100$~ns each on Modal A100-80GB) are complete. The
-v0.2 H2 analysis finds the directional prediction met: apo is
-$+3.7$ percentage points more auto-inhibited than holo
-(21.6\,\% vs 17.9\,\%), matching the published mechanism
-\cite{tiyanont2011exposure,gordon2007nrr,wu2010antinrr}. The
-pre-registered magnitudes (apo $\ge 50\,\%$, holo $\le 30\,\%$)
-are \emph{not} met because both systems undergo NRR-fragment
-dissociation across the 100 ns trajectory in the absence of a
-working transmembrane-anchor restraint; recovering the magnitudes
-is the first v0.3 task. The bundle (1184 LOC, 18/18 tests passing) is
+Protein conformational landscapes are now accessible from several
+distinct computational sources: classical molecular dynamics (MD),
+flow-matching generative ensembles
+(\textsc{AlphaFlow}~\cite{jing2024alphaflow}), neural Boltzmann
+samplers (\textsc{BioEmu}~\cite{lewis2026bioemu}), and AF3-class
+structure predictors (\textsc{Boltz-2}, \textsc{ESMFold2}). No
+existing tool jointly analyses these heterogeneous ensembles in the
+visualization environments where structural biologists actually work.
+We present \texttt{chimerax-vampnet}, a UCSF ChimeraX bundle that fits
+a single VAMPnet~\cite{mardt2018vampnets} to the union of MD frames
+and generative samples, providing per-state identification, slow-mode
+visualization, and a Markov state model (MSM)~\cite{husic2018msm} in
+the same interactive 3D context as the structures themselves. Every
+command returns JSON-serializable data and is exposed via a Model
+Context Protocol~\cite{anthropic2024mcp} bridge, letting an LLM agent
+drive an adaptive sampling pipeline; frontier models are wrapped as
+\textbf{eleven} self-contained Modal adapters --- a ``frontier-model
+catalog'' that doubles as a teaching map of the 2023--2026
+ML-for-molecular-dynamics literature. We validate the bundle on
+chignolin (CLN025; a $1\,\mu$s explicit-solvent trajectory, slowest
+implied timescale $166$~ns) and a four-protein ATLAS robustness
+sweep~\cite{vandermeersche2024atlas} ($73$--$518$ residues spanning
+four fold classes, all converging to non-degenerate 4-state
+decompositions in under two minutes each), and preview the agentic
+loop on chignolin (slowest resolved timescale grows $94 \to 201$~ns
+under rare-state-targeted refinement). We then apply a joint
+\emph{multi-source} VAMPnet to three demonstration systems. On the
+Notch1 Negative Regulatory Region (NRR) --- the conformational switch
+gating neural-stem-cell fate in cerebral
+organoids~\cite{lancaster2013organoids,imayoshi2014bhlh} --- the apo
+ensemble is $+3.8$~pp more auto-inhibited than the
+anti-NRR-Fab-bound holo ensemble (the published
+direction~\cite{tiyanont2011exposure,wu2010antinrr}), and generative
+samplers \emph{add} coverage $100$~ns MD does not reach: AlphaFlow,
+Boltz-2, and BioEmu agree on an MD-inaccessible basin, while adding
+ESMFold2 as a sixth source \emph{falsifies} a ``single
+structure-prediction manifold'' reading by carving a further distinct
+basin. On the Hsp90$\alpha$ N-terminal domain the result inverts: MD
+is the broad explorer and all four of AlphaFlow, Boltz-2, BioEmu, and
+ESMFold2 \emph{collapse} onto one crystal-like consensus state (only
+MarS-FM partly escapes). On the $\beta_2$-adrenergic receptor --- a
+membrane GPCR, our first --- the collapse is sharpest (four of five
+samplers at $100\,\%$ in one basin), as a generative-only cut pending
+its membrane MD. The cross-system thesis: \emph{generative ensembles
+reflect the sequence prior more than the conformational equilibrium},
+coinciding with it for some systems and diverging for others. A
+pure-local cross-adapter diagnostics layer (ESS, $\hat{R}$, integrated
+autocorrelation via \textsc{arviz}) turns the ``collapse'' into
+measured numbers. The bundle ($1375$ LOC, a CI-gated test suite) is
 released under MIT at
-\url{https://github.com/m9h/chimerax-vampnet}.
+\url{https://github.com/m9h/chimerax-vampnet}, with a companion
+teaching site at \url{http://center17.org/chimerax-vampnet/}.
 \end{abstract}
 
 \vspace{1em}
@@ -707,7 +713,7 @@ Status as of v0.5:
         \emph{This is the absolute free-energy reference scale the
         v0.5 H3 analysis lacked} --- it locates where AlphaFlow,
         Boltz-2, and MarS-FM sample relative to the barrier
-        (Sec.~\ref{sec:notch1_h3}). \textbf{v0.6 apo--vs--holo
+        (Sec.~\ref{sec:hypotheses}). \textbf{v0.6 apo--vs--holo
         metad comparison} (holo: $2 \times 15$~ns walkers, $\sim$\$2,
         the third walker crashed on a DCD-checkpoint conflict and
         Modal's $4$~h function timeout truncated the others) gave a
@@ -1160,126 +1166,110 @@ $\sim\!\$30$--$50$ additional Modal spend.
 \end{itemize}
 
 % =====================================================================
-\section{v0.4 roadmap}
+\section{Roadmap}
 \label{sec:roadmap}
 
-The v0.3 increment landed a working transmembrane-anchor proxy
-(the NEC$\leftrightarrow$NTM COM-distance restraint), re-ran the
-H2 analysis under it, and established that the 100 ns sampling
-horizon --- not the dissociation artifact --- is what blocks the
-pre-registered magnitudes
-(Sec.~\ref{sec:notch1_h2}). Remaining work falls into four items,
-in priority order:
+The original v0.1--v0.4 roadmap (real generative ensembles, the
+multi-source joint VAMPnet, bootstrap CIs, and live MCP-driven
+adaptive sampling) is complete and folded into the results above. The
+forward roadmap, in priority order:
 
 \begin{enumerate}[leftmargin=*,itemsep=4pt]
-  \item \textbf{MarS-FM as a fourth ensemble source for H3 and
-        as a magnitude estimator for H2.} The
-        MarS-FM~\cite{kapusniak2025marsfm} model generates
-        protein-dynamics trajectories $\sim$600$\times$ faster than
-        explicit-solvent MD via flow-matching in MSM state space;
-        at Notch1 NRR scale the per-replica inference cost drops
-        from $\sim$\$70 to $\sim$\$0.05. MarS-FM beats BioEmu on
-        the ensemble metrics that matter for H3 (pairwise RMSD
-        correlation 0.65 vs 0.25; gyration-radius JSD 0.10 vs 0.40;
-        $\Delta G_\mathrm{fold}$ MAE 1.05 vs 4.67 kcal/mol). The
-        official checkpoint was released 2026-04-16 at
-        \texttt{github.com/valence-labs/mars-fm} (MIT) with the
-        MD-Cath~450 weights on
-        \texttt{huggingface.co/valencelabs/mars-fm}. The
-        \texttt{vampnet load\_ensemble \dots source marsfm} loader
-        stub wired in v0.3 already consumes the PDB/XTC outputs
-        natively. v0.4 ships a Modal adapter
-        (\texttt{md/marsfm\_modal.py}) that pulls the HuggingFace
-        checkpoint, converts our Notch1 NRR equilibrated PDBs into
-        the \texttt{atom14} numpy format MarS-FM's
-        \texttt{scripts/generate.py} expects, runs inference, and
-        feeds the resulting ensembles into the existing VAMPnet
-        pipeline. The membrane-anchor artifact applies equally to
-        any generative method trained on unrestrained MD-Cath data;
-        the v0.3 COM-distance restraint stays as the classical-MD
-        reference. Notch1 NRR (234 NEC + 60 NTM CAs for the apo
-        construct, 230 NRR + 431 Fab CAs for the holo) is within the
-        MD-Cath~450 training distribution for the apo arm and
-        slightly outside it for the holo complex, making the holo
-        a stress-test of MarS-FM's generalization to bound systems.
-  \item \textbf{Bootstrap uncertainty on the H2 populations.} Use
-        \textsc{deeptime}'s bootstrap MSM to put a confidence
-        interval on each P(auto-inhibited) so the $\Delta = +3.8$
-        pp directional result can be tested for significance
-        against an empirical null.
-  \item \textbf{Real AlphaFlow + BioEmu ensembles.} v0.1 ships
-        only the multi-source \emph{framework}; the demonstrations
-        use MD plus a synthetic AlphaFlow-shaped placeholder. v0.4
-        runs the public
-        AlphaFlow~\cite{jing2024alphaflow} and
-        BioEmu~\cite{lewis2026bioemu} checkpoints from HuggingFace
-        on Modal (\texttt{md/alphaflow\_modal.py} is the draft
-        Modal app), and produces NPZ outputs that
-        \texttt{vampnet load\_ensemble} already consumes natively.
-        This is the input to H3 alongside MarS-FM.
-  \item \textbf{Multi-source joint VAMPnet.} Per-source covariance
-        estimation and a stratified state-coverage report
-        (``which states does AlphaFlow reach that $100$~ns MD does
-        not?''), the direct test of H3.
-  \item \textbf{Live MCP-driven adaptive sampling on Notch1.} v0.1
-        demonstrates the adaptive-sampling loop with a
-        same-trajectory proxy. v0.4 wires the loop to actual Modal
-        MD launches seeded from rare-state mean structures
-        (\texttt{vampnet means}), giving an end-to-end LLM-driven
-        sampling protocol on Notch1 NRR.
+  \item \textbf{$\beta_2$AR membrane-MD baseline.} The
+        \texttt{Modeller.addMembrane} NVT-NaN was traced to a missing
+        membrane orientation and fixed by seeding the prep from OPM
+        (Orientations of Proteins in Membranes) coordinates
+        (Sec.~\ref{sec:hypotheses}); the $3\times300$~ns POPC-bilayer
+        production for the 2RH1 (inactive) and 3P0G (active-like)
+        seeds is queued. This converts the generative-only
+        $\beta_2$AR collapse into a full MD-anchored comparison and is
+        the gate for a GPCR-specific H3 (TM6 outward distance, NPxxY
+        rotamer, ionic lock) and a 2D metadynamics FES on the
+        active/inactive axis.
+  \item \textbf{AlphaFold 3 as a further source on Notch1.} The
+        \texttt{md/af3\_modal.py} adapter is scaffolded and drops in
+        when the DeepMind weights (applied 2026-06-04) arrive,
+        testing whether the v0.8 ESMFold2 ``AF3-class bifurcation''
+        recurs with a third structure-prediction model.
+  \item \textbf{Apply the v0.9 catalog beyond scaffolding.}
+        UMA-driven MD as an AMBER replacement (and a
+        membrane-clash-resistant route for $\beta_2$AR); OM-TPS for
+        the $\beta_2$AR active$\leftrightarrow$inactive transition
+        path; and the dipeptide-scale samplers (Timewarp,
+        Plainer-EDM, Prose) as a small-system benchmark testing
+        whether the ``generative collapse'' reproduces where the
+        equilibrium is known exactly.
+  \item \textbf{Timewarp acceptance root-cause.} Resolve the
+        $0\,\%$ Metropolis--Hastings acceptance (state-dict load /
+        proposal scaling) so the one trajectory-aware catalog source
+        can contribute dynamical observables
+        (Sec.~\ref{sec:framework}).
+  \item \textbf{Zenodo deposit + DOI.} A single tagged tarball of all
+        MD CA arrays, metadynamics HILLS, and generative ensembles
+        across the four systems, cross-referenced from this report.
 \end{enumerate}
 
-Stretch items deferred past v0.3: Gibbs-energy-landscape rendering
-inside ChimeraX; MACE-OFF~\cite{batatia2022mace} neural-network
-potentials in the MD backend; a teaching example pairing
-DiffDock~\cite{corso2023diffdock} pose generation with
-post-docking MD + VAMPnet stability analysis.
+Longer-horizon directions: merging \texttt{chimerax-vampnet}
+(dynamics) with its sister \texttt{chimerax-origami} (design) into a
+single \emph{biopunk-biophysics} meta-project, and a third
+protein-design pillar --- seeded by Genie~3 and DISCO --- that would
+let a designed binder be characterised by the same multi-source
+VAMPnet, the contact map being the shared substrate that design
+\emph{writes}, dynamics \emph{reads}, and origami \emph{builds}.
+Earlier stretch items (a Gibbs-energy-landscape renderer inside
+ChimeraX; a DiffDock~\cite{corso2023diffdock}-pose $\to$ MD $\to$
+VAMPnet stability teaching example) remain open; the MACE-OFF MD
+backend is now subsumed by the UMA adapter.
 
 
 % =====================================================================
 \section{Conclusion}
 
-We have shipped a working v0.3 of \texttt{chimerax-vampnet}: a
-ChimeraX bundle that fits VAMPnets, builds Markov state models, and
-visualises metastable states on the underlying structures, with every
-command exposed via a Model Context Protocol bridge to LLM-agent
-controllers. The bundle clears a Tier-1 chignolin unit test
-(slow IT $166$~ns, clean folded$\leftrightarrow$unfolded separation), a
-four-protein ATLAS robustness sweep across $7\!\times$ chain-length
-range and four fold classes, and an end-to-end adaptive-sampling
-demonstration ($2.1\!\times$ growth in resolved slow-mode timescale
-under agent-driven refinement). On the corrected Notch1 NRR
-apo+holo trajectories, the H2 analysis confirms the directional
-prediction (apo is $+3.8$~pp more auto-inhibited than holo) and
-replicates this directional result \emph{across} two restraint
-protocols (v0.2 no-restraint, v0.3 NEC--NTM COM-distance restraint
-at $k=100$~kJ/mol/nm$^2$). The pre-registered magnitudes are not
-met under either protocol --- the v0.3 COM restraint cleanly
-eliminates the dissociation artifact (NEC--NTM COM separation std
-collapses from 24 \AA{} to 0.3 \AA{}) yet the populations do not
-move, isolating the 100 ns sampling horizon as the magnitude
-blocker. Reaching the magnitudes requires generative ensembles;
-v0.4 wires this in via MarS-FM~\cite{kapusniak2025marsfm} once the
-checkpoint is released.
+We have shipped \texttt{chimerax-vampnet} through v0.10: a ChimeraX
+bundle that fits VAMPnets, builds Markov state models, and visualises
+metastable states on the underlying structures, with every command
+exposed via a Model Context Protocol bridge to LLM-agent controllers,
+and an eleven-model frontier-model adapter catalog feeding a joint
+multi-source VAMPnet. The bundle clears a Tier-1 chignolin unit test
+(slow IT $166$~ns), a four-protein ATLAS robustness sweep across a
+$7\!\times$ chain-length range and four fold classes, and an
+end-to-end adaptive-sampling demonstration ($2.1\!\times$ growth in
+resolved slow-mode timescale under agent-driven refinement). Across
+three demonstration systems the multi-source analysis yields one
+cross-cutting finding: \emph{generative ensembles reflect the sequence
+prior more than the conformational equilibrium}. They \emph{add}
+MD-inaccessible coverage on the constrained Notch1 NRR (where ESMFold2
+further bifurcates the structure-prediction class), \emph{collapse} to
+a crystal-like consensus on the flexible Hsp90$\alpha$ NTD, and
+collapse most sharply on the $\beta_2$-adrenergic receptor (a
+generative-only cut pending its membrane MD). On Notch1 the apo/holo
+H2 directional prediction is met ($+3.8$~pp, apo more auto-inhibited)
+and replicated across two restraint protocols, with metadynamics
+locating the absolute dissociation free-energy scale that fixes the
+$100$~ns sampling horizon --- not the dissociation artifact --- as the
+magnitude blocker.
 
 The technical bet the project made --- that a unified VAMPnet
-framework over MD plus generative ensembles, fronted by an LLM-agent
-control loop in the visualization environment where structural
-biologists actually work, would be a useful primitive --- is by
-v0.3 demonstrated as feasible, probing the right biology (apo
-$>$ holo in the auto-inhibited basin under two independent
-protocols), and ready to be the analytical substrate for the next
-generation of generative-ensemble methods.
+framework over MD plus a broad generative-ensemble catalog, fronted by
+an LLM-agent control loop in the visualization environment where
+structural biologists actually work, would be a useful primitive ---
+is by v0.10 demonstrated as feasible, probing the right biology across
+three systems, and hardened by a convergence-diagnostic gate that
+turns the central ``collapse'' observation into measured numbers.
 
-\paragraph{Author contributions.} Sole author for v0.1.
+\paragraph{Author contributions.} Sole author (M.H.), v0.1--v0.10.
 
-\paragraph{Code availability.} \texttt{chimerax-vampnet} v0.1 is
-released under the MIT license at
-\url{https://github.com/m9h/chimerax-vampnet} (tags \texttt{v0.1},
-\texttt{v0.1.1}). The chignolin and Notch1 NRR MD trajectories will
-be deposited to Zenodo on v0.2 publication; ATLAS trajectories used
-in the robustness sweep are publicly available from the ATLAS
-database~\cite{vandermeersche2024atlas}.
+\paragraph{Code availability.} \texttt{chimerax-vampnet} is released
+under the MIT license at
+\url{https://github.com/m9h/chimerax-vampnet} (tagged through
+\texttt{v0.10}), with documentation at
+\url{http://center17.org/chimerax-vampnet/}. The eleven frontier-model
+adapters (\texttt{md/*\_modal.py}) each ship a self-contained Modal
+image recipe in their module docstring. The chignolin, Notch1 NRR,
+Hsp90 NTD, and (pending) $\beta_2$AR MD trajectories together with the
+generative ensembles are slated for a Zenodo deposit with a citable
+DOI; ATLAS trajectories used in the robustness sweep are publicly
+available from the ATLAS database~\cite{vandermeersche2024atlas}.
 
 \paragraph{Acknowledgements.} ChimeraX is provided by the UCSF
 Resource for Biocomputing, Visualization, and Informatics. MD
